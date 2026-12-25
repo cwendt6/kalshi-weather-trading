@@ -169,3 +169,6 @@ secrets/
 *.xlsx
 .claude/
 CLAUDE.md
+
+# kalshi_bots
+/STOP

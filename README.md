@@ -1,5 +1,9 @@
 # Kalshi Weather Trading System
 
+> **December 2026:** the current code is in [`kalshi_bots/`](docs/BOTS.md). Everything below
+> describes the old bot in `src/`, kept for reference. Its order endpoints, fee model (2% of
+> winnings) and settlement source are out of date, so don't run it with `--live`.
+
 An autonomous trading system for [Kalshi](https://kalshi.com) weather prediction markets. Uses NWS forecast data, probability modeling, and disciplined risk management to identify and execute positive expected value trades on temperature, rain, and snow markets.
 
 **Status:** not actively traded. Paper mode is the default; live mode needs an explicit flag and confirmation.
