@@ -57,6 +57,20 @@ It is not a replay of the old bot, whose exits and sizing were different.
 Limits: 54 days, one season. Hourly quotes don't show depth. `max_edge` (0.25) was added
 after a live scan showed absurd edges; without it the return is -3.9%.
 
+## Resting orders on daily lows: tested, rejected
+
+Weather series charge no maker fee, so resting bids were tried too. One of about 19 slices
+looked profitable: bidding for NO at $0.65-0.95 on daily lows, 21:00 UTC the day before.
+The rule was then fixed and run once on dates it had never seen. A bid counts as filled
+only if a later trade went through its price within six hours.
+
+| Dates | Fills | Gain per contract (90% interval) |
+|---|---|---|
+| Oct 31 to Dec 23 (where it was found) | 247 | +3.4c (+0.1c to +6.7c) |
+| Aug 14 to Oct 30 (unseen) | 531 | -3.1c (-5.5c to -0.7c) |
+
+It was chance.
+
 ## Going live
 
 Orders need all of these: `--mode live`, `KALSHI_LIVE=yes-real-money`, `KALSHI_API_KEY_ID`,
