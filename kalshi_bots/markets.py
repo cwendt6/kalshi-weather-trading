@@ -37,10 +37,13 @@ class Market:
     expiration_value: str
     close_time: datetime | None
     rules: str = ""
+    open_time: datetime | None = None
+    volume: float = 0.0
 
     @classmethod
     def from_api(cls, d: dict) -> Market:
-        close = d.get("close_time")
+        def when(k):
+            return datetime.fromisoformat(d[k].replace("Z", "+00:00")) if d.get(k) else None
         return cls(
             ticker=d["ticker"], event_ticker=d.get("event_ticker", ""), status=d.get("status", ""),
             strike_type=d.get("strike_type") or "", floor=num(d.get("floor_strike")),
@@ -50,8 +53,8 @@ class Market:
             yes_bid_size=num(d.get("yes_bid_size_fp")) or 0.0,
             yes_ask_size=num(d.get("yes_ask_size_fp")) or 0.0,
             result=d.get("result") or "", expiration_value=str(d.get("expiration_value") or ""),
-            close_time=datetime.fromisoformat(close.replace("Z", "+00:00")) if close else None,
-            rules=d.get("rules_primary") or "",
+            close_time=when("close_time"), rules=d.get("rules_primary") or "",
+            open_time=when("open_time"), volume=num(d.get("volume_fp")) or 0.0,
         )
 
     @property

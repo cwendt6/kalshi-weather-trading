@@ -51,6 +51,8 @@ def main() -> None:
     w.add_argument("--min-edge", type=float, default=0.05)
     w.add_argument("--max-edge", type=float, default=0.25)
     w.add_argument("--market-weight", type=float, default=0.0)
+    e = sub.add_parser("gas", help="unproven daily gas-price rule; paper only, run hourly")
+    e.add_argument("--bankroll", type=float, default=1000)
     a = sub.add_parser("arb", help="report arbitrage baskets; never orders")
     a.add_argument("--max-events", type=int)
     s = sub.add_parser("settle", help="book results and show P&L")
@@ -84,6 +86,9 @@ def main() -> None:
                                       calibrator(o.data), min_edge=o.min_edge, max_edge=o.max_edge,
                                       market_weight=o.market_weight, bankroll_cap=o.bankroll):
             print(ln)
+    elif o.cmd == "gas":
+        print("\n".join(runner.scan_gas(runner.open_client("paper"), Ledger(o.db),
+                                         bankroll_cap=o.bankroll)))
     elif o.cmd == "arb":
         for ln in runner.scan_arb(KalshiClient("prod", per_second=5), max_events=o.max_events):
             print(ln, flush=True)

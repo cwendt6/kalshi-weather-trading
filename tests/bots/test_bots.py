@@ -250,3 +250,28 @@ def test_scan_paper_fills_from_the_book_once_and_settles(monkeypatch):
     assert "too late" in late[0]
     runner.settle(Fake(), led, "paper")
     assert led.realized("paper") == pytest.approx(5 * .58 - order_fee(.42, 5))
+
+
+def test_gas_rule_trades_only_at_six_hours_and_in_range():
+    from kalshi_bots import runner
+    from kalshi_bots.ledger import Ledger
+    now = datetime(2026, 12, 25, 20, tzinfo=timezone.utc)
+
+    def m(name, hours, bid, volume=100):
+        return Market.from_api({"ticker": name, "yes_bid_dollars": str(bid), "volume_fp": str(volume),
+                                "yes_ask_dollars": str(bid + .02), "close_time": "2026-12-26T00:00:00Z",
+                                "open_time": (now - timedelta(hours=hours)).isoformat()})
+    ms = [m("GOOD", 6.5, .15), m("EARLY", 5, .15), m("LATE", 8, .15), m("CHEAP", 6.5, .40),
+          m("QUIET", 6.5, .15, 5)]
+
+    class Fake:
+        def markets(self, series_ticker, status):
+            return ms if series_ticker == "KXAAAGASD" else []
+
+        def book(self, t):
+            return Book((Level(.15, 50),), ())
+    led = Ledger(":memory:")
+    for _ in range(2):
+        runner.scan_gas(Fake(), led, bankroll_cap=1000, now=now)
+    t, = led.open("paper")
+    assert (t["ticker"], t["side"], t["count"], round(t["price"], 4)) == ("GOOD", "no", 23, .85)

@@ -3,8 +3,8 @@
 `kalshi_bots/` replaces the trading code in `src/`, which no longer matches Kalshi's
 API, fees or settlement source. Paper trading is the default.
 
-**Do not trade the weather bot with real money yet.** In the backtest below it did not
-beat the market.
+**Nothing here is ready for real money.** The weather bot did not beat the market, and a
+screen of Kalshi's other categories found no proven edge either.
 
 ## Commands
 
@@ -14,6 +14,7 @@ python -m kalshi_bots fetch --start 2026-10-31   # forecasts, outcomes, quotes (
 python -m kalshi_bots backtest --start 2026-10-31
 python -m kalshi_bots weather                    # one paper scan; run at 09:00 and 21:00 UTC
 python -m kalshi_bots settle                     # book results, show P&L
+python -m kalshi_bots gas                        # unproven daily gas rule, paper only, run hourly
 python -m kalshi_bots arb                        # report only, never orders
 python -m kalshi_bots check-stations             # our stations next to the market rules
 ```
@@ -70,6 +71,32 @@ only if a later trade went through its price within six hours.
 | Aug 14 to Oct 30 (unseen) | 531 | -3.1c (-5.5c to -0.7c) |
 
 It was chance.
+
+## Other categories: screened, no proven edge
+
+604 series outside weather, markets due November 10 to December 23, 2026. Candidates were
+picked on dates up to December 5 and tested once on December 6 to 23. Entry times count back
+from the scheduled end or forward from the open, never from the actual close. Costs: ask plus
+1c and the taker fee, or a resting bid filled only when trades went through it.
+
+Buying blind at the ask loses 2.5c to 4c a contract in every category with enough data:
+sports, crypto, commodities, financials and economics. The best of 158 cells had t = 1.5,
+which is less than luck alone usually produces from that many tries. Entertainment,
+politics, elections and "mentions" had too few usable markets to judge.
+
+| Rule | Early dates | Held-out dates (90% interval) |
+|---|---|---|
+| Crypto 15-minute: rest YES at $0.92-0.985, mid-life | +0.7c | +0.1c (-1.0c to +1.2c) |
+| Commodities: buy NO at $0.80-0.92, 4h before end | +4.3c | +0.2c (-7.2c to +7.6c) |
+| Economic data: buy NO at $0.75-0.92, 6h after open | +11.3c | +3.8c (-2.6c to +10.2c) |
+
+The third rule was then run unchanged on older 2026 markets: +2.3c on 179 trades, then -2.5c
+on 257 more. Over all 502 unseen trades it makes +0.1c (-3.4c to +3.5c). Rejected.
+
+**Still open: daily gas prices (`KXAAAGASD`) alone.** Positive in each sample, +4.0c over 193
+unseen trades (+0.0c to +8.0c). But it is one of eight series, picked after seeing the
+results, so expect the true figure to be smaller. No older data exists, so only new trades
+can settle it. `gas` paper-trades it, at roughly four trades a week.
 
 ## Going live
 

@@ -20,6 +20,8 @@ from .weather import Calibrator, find_signals
 STOP_FILE = Path("STOP")
 # The backtest buys at the first full hour after a forecast is published.
 MAX_FORECAST_AGE = timedelta(hours=2)
+# The one slice positive in every sample. Unproven: see docs/BOTS.md.
+GAS_SERIES = ("KXAAAGASD",)
 MODES = ("paper", "demo", "live")
 
 
@@ -109,6 +111,32 @@ def scan_weather(client: KalshiClient, ledger: Ledger, mode: str, cal: Calibrato
                     log.append(f"  {mode}: wanted {n}, bought {got:g} {s.side.upper()} {s.ticker} "
                                f"at <= {s.price:.2f} (we say {s.prob:.0%}, edge {s.edge:.3f})")
     return log
+
+
+def scan_gas(client: KalshiClient, ledger: Ledger, *, bankroll_cap: float,
+              limits: Limits = Limits(), now: datetime | None = None) -> list[str]:
+    """Paper only: buy NO at 75-92c on daily gas-price markets 6 hours after opening.
+
+    The rule is frozen exactly as tested (see docs/BOTS.md), so new results stay a fair test.
+    """
+    now = now or datetime.now(timezone.utc)
+    log = []
+    cash = bankroll(client, ledger, "paper", bankroll_cap)
+    for series in GAS_SERIES:
+        for m in client.markets(series_ticker=series, status="open"):
+            age = now - m.open_time if m.open_time else timedelta(0)
+            no_ask = round(1 - m.yes_bid, 4)
+            if (not timedelta(hours=6) <= age < timedelta(hours=7) or m.volume < 20
+                    or m.yes_ask - m.yes_bid > 0.10 or not 0.75 <= no_ask < 0.92
+                    or ledger.has("paper", "gas", m.ticker)):
+                continue
+            # Flat stake: there is no per-market probability to size on.
+            n = int(limits.per_trade * cash / no_ask)
+            day = (m.close_time or now).date()
+            got = fill(client, ledger, "paper", "gas", m.ticker, m.ticker, "no", day,
+                       no_ask + 0.01, n) if n else 0
+            log.append(f"paper: wanted {n}, bought {got:g} NO {m.ticker} at <= {no_ask + .01:.2f}")
+    return log or ["no market is 6 hours old and in the price range right now"]
 
 
 def scan_arb(client: KalshiClient, *, max_events: int | None = None, min_profit: float = 0.05,
